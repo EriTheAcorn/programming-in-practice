@@ -16,7 +16,7 @@ public class Round {
         double score = ScoreCalculator.calculateScore(numberOfCardsDealt, consoleInput.getNumberOfCardsNeededGuess(),
                 consoleInput.getNumberOfMatchesToSearchFor());
 
-        GameResult gameResult = new GameResult(score, playerName, deck,
+        GameResult gameResult = new GameResult(score, playerName, deck.getCards(),
                 consoleInput.getRankToSearchFor(), consoleInput.getNumberOfMatchesToSearchFor(),
                 consoleInput.getNumberOfCardsNeededGuess());
 
@@ -25,17 +25,17 @@ public class Round {
         return gameResult;
     }
 
-    public static int searchDeck(Iterable<Card> cards, Rank targetRank, int numberMatchesToSearchFor) {
-        return searchDeck(cards, targetRank, numberMatchesToSearchFor, true);
+    public static int searchDeck(Iterable<Card> cards, Rank targetRank, int numberOfMatchesToSearchFor) {
+        return searchDeck(cards, targetRank, numberOfMatchesToSearchFor, true);
     }
 
-    public static int countCards(Iterable<Card> cards, Rank targetRank, int numberMatchesToSearchFor) {
-        return searchDeck(cards, targetRank, numberMatchesToSearchFor, false);
+    public static int countCards(Iterable<Card> cards, Rank targetRank, int numberOfMatchesToSearchFor) {
+        return searchDeck(cards, targetRank, numberOfMatchesToSearchFor, false);
     }
 
-    private static int searchDeck(Iterable<Card> cards, Rank targetRank, int numberMatchesToSearchFor,
+    private static int searchDeck(Iterable<Card> cards, Rank targetRank, int numberOfMatchesToSearchFor,
                                   boolean displayCards) {
-        if (numberMatchesToSearchFor < 1) {
+        if (numberOfMatchesToSearchFor < 1) {
             throw new IllegalArgumentException("The number of matches must be positive.");
         }
         int numberOfCardsDealt = 0;
@@ -48,7 +48,7 @@ public class Round {
                 if (displayCards) {
                     System.out.println("Match found");
                 }
-                if (--numberMatchesToSearchFor == 0) {
+                if (--numberOfMatchesToSearchFor == 0) {
                     return numberOfCardsDealt;
                 }
             }

@@ -1,14 +1,53 @@
+import java.io.UncheckedIOException;
 import java.util.*;
 
 public class ConsoleInput {
-    Scanner scanner = new Scanner(System.in);
+    private final Scanner scanner;
     int numberOfPlayers;
     private String playerName;
     private int numberOfMatchesToSearchFor = 0;
     private int numberOfCardsNeededGuess = 0;
     private Rank rankToSearchFor;
 
-    public ConsoleInput() {}
+    public ConsoleInput() {
+        this(new Scanner(System.in));
+    }
+
+    ConsoleInput(Scanner scanner) {
+        this.scanner = scanner;
+    }
+
+    public static class InputEndedException extends RuntimeException {
+        public InputEndedException() {
+            super("Input ended. Exiting game.");
+        }
+    }
+
+    public String readLine() {
+        if (!scanner.hasNextLine()) {
+            if (scanner.ioException() != null) {
+                throw new UncheckedIOException(scanner.ioException());
+            }
+            throw new InputEndedException();
+        }
+        return scanner.nextLine().trim();
+    }
+
+    private int readInteger(String prompt, int minimum, int maximum) {
+        while (true) {
+            System.out.println(prompt);
+            String input = readLine();
+            try {
+                int value = Integer.parseInt(input);
+                if (value >= minimum && value <= maximum) {
+                    return value;
+                }
+            } catch (NumberFormatException e) {
+                // Invalid integer input is handled by the same message as an out-of-range value.
+            }
+            System.out.printf("Enter a whole number from %d to %d.%n", minimum, maximum);
+        }
+    }
 
     public int getNumberOfPlayers () {
         return this.numberOfPlayers;
@@ -31,34 +70,23 @@ public class ConsoleInput {
     }
 
     public void setNumberOfPlayers(){
-        System.out.println("How many players do you want to play?");
-        this.numberOfPlayers = Integer.parseInt(scanner.nextLine());
+        this.numberOfPlayers = readInteger("How many players do you want to play?", 1, 4);
     }
 
     public void setPlayerName(int playerNumber) {
-        System.out.printf("Player %s, input your name: ", playerNumber);
-        this.playerName = scanner.nextLine();
-    }
-
-    public void setNumberOfMatchesToSearchFor() {
         while (true) {
-            System.out.println("How many rank matches are required? (1-4)");
-            String input = scanner.nextLine();
-            try {
-                int matches = Integer.parseInt(input);
-                if (matches >= 1 && matches <= 4) {
-                    this.numberOfMatchesToSearchFor = matches;
-                    return;
-                }
-            } catch (NumberFormatException exception) {
-                // The prompt below covers non-numeric and out-of-range values.
+            System.out.printf("Player %s, input your name: ", playerNumber);
+            String name = readLine();
+            if (!name.isEmpty()) {
+                this.playerName = name;
+                return;
             }
-            System.out.println("Please enter a number from 1 to 4.");
+            System.out.println("Enter a nonempty player name.");
         }
     }
 
-    public String readLine() {
-        return scanner.hasNextLine() ? scanner.nextLine() : null;
+    public void setNumberOfMatchesToSearchFor() {
+        this.numberOfMatchesToSearchFor = readInteger("How many rank matches are required?\n", 1, 4);
     }
 
     public void resultMessage(GameResult result) {
@@ -76,16 +104,97 @@ public class ConsoleInput {
         resultMessage(result);
     }
 
+    public void showLeaderboard(List<GameResult> results) {
+        System.out.println("Choose a leaderboard: 0 = overall, 1-4 = number of matches, or B = back");
+        String choice = readLine();
+
+        if (choice.equalsIgnoreCase("B")) {
+            return;
+        }
+        int numberOfMatchesToSearchFor;
+
+        try {
+            numberOfMatchesToSearchFor = Integer.parseInt(choice);
+        } catch (NumberFormatException exception) {
+            System.out.println("Please select 0-4 or B.");
+            return;
+        }
+        if (numberOfMatchesToSearchFor < 0 || numberOfMatchesToSearchFor > 4) {
+            System.out.println("Please select 0-4 or B.");
+            return;
+        }
+
+        List<GameResult> top = Leaderboard.topFive(results, numberOfMatchesToSearchFor);
+
+        if(numberOfMatchesToSearchFor == 0){
+            System.out.println("Overall leaderboard:");
+        }
+        else{
+            System.out.println(numberOfMatchesToSearchFor + "-match leaderboard:");
+        }
+
+        if (top.isEmpty()) {
+            System.out.println("No saved results.");
+            return;
+        }
+
+        for (int i = 0; i < top.size(); i++) {
+            GameResult result = top.get(i);
+            System.out.println((i + 1) + ". " + result.getPlayerName() + " - " + result.getScore()
+                    + " (" + result.getNumberOfMatchesToSearchFor() + " matches)");
+        }
+
+        System.out.println("Enter an entry number to replay, or B to go back:");
+        choice = readLine();
+        
+        if (choice.equalsIgnoreCase("B")) {
+            return;
+        }
+        try {
+            int entry = Integer.parseInt(choice);
+            if (entry >= 1 && entry <= top.size()) {
+                replay(top.get(entry - 1));
+                return;
+            }
+        } catch (NumberFormatException exception) {
+            // Report invalid replay selections below.
+        }
+        System.out.println("Please select a displayed entry or B.");
+    }
+
     public void setNumberOfCardsGuess() {
-        System.out.printf("How many cards do you think will be dealt before %s matches of rank %s are found?\n",
-                Integer.toString(getNumberOfMatchesToSearchFor()), getRankToSearchFor());
-        this.numberOfCardsNeededGuess = Integer.parseInt(scanner.nextLine());
+        String prompt = String.format("How many cards do you think will be dealt before %s matches of rank %s are found?",
+                getNumberOfMatchesToSearchFor(), getRankToSearchFor());
+        this.numberOfCardsNeededGuess = readInteger(prompt, 1, 52);
     }
 
     public void setRankToSearchFor(String playerName) {
-        System.out.printf("%s, choose a target rank\n", playerName);
-        this.rankToSearchFor = Rank.valueOf(scanner.nextLine().toUpperCase());
-
+        while (true) {
+            System.out.printf("%s, choose a target rank%n", playerName);
+            String input = readLine().toUpperCase(Locale.ROOT);
+            switch (input) {
+                case "A": case "1": input = "ACE"; break;
+                case "2": input = "TWO"; break;
+                case "3": input = "THREE"; break;
+                case "4": input = "FOUR"; break;
+                case "5": input = "FIVE"; break;
+                case "6": input = "SIX"; break;
+                case "7": input = "SEVEN"; break;
+                case "8": input = "EIGHT"; break;
+                case "9": input = "NINE"; break;
+                case "10": input = "TEN"; break;
+                case "J": input = "JACK"; break;
+                case "Q": input = "QUEEN"; break;
+                case "K": input = "KING"; break;
+                default: break;
+            }
+            try {
+                this.rankToSearchFor = Rank.valueOf(input);
+                return;
+            } catch (IllegalArgumentException e) {
+                System.out.println("Enter a rank name (ACE through KING), 1-10, or A, J, Q, K.");
+            }
+        }
     }
 }
 
