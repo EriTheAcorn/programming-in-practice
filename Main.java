@@ -8,6 +8,10 @@ public class Main {
         Deck deck = new Deck();
         ConsoleInput consoleInput = new ConsoleInput();
 
-        PlayGame playGame = new PlayGame(consoleInput, deck);
+        try {
+            PlayGame playGame = new PlayGame(consoleInput, deck);
+        } catch (ConsoleInput.InputEndedException e) {
+            System.out.println(e.getMessage());
+        }
     }
 }
