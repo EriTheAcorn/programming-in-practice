@@ -1,42 +1,44 @@
 public class Round {
 
-    public static GameResult playGame(ConsoleInput input, Deck deck, String playerName) {
-        int cardGuessNo = 0;
+    public static GameResult playGame(ConsoleInput consoleInput, Deck deck, String playerName) {
+        int numberOfCardsDealt = 0;
 
         deck.shuffle();
 
-        input.setRankToSearchFor(playerName);
-        input.setNumberOfMatchesToSearchFor();
-        input.setNumberOfCardsGuess();
+        consoleInput.setRankToSearchFor(playerName);
+        consoleInput.setNumberOfMatchesToSearchFor();
+        consoleInput.setNumberOfCardsGuess();
 
-        cardGuessNo = searchDeck(deck, input.getRankToSearchFor(), input.getNumberOfMatchesToSearchFor());
+        numberOfCardsDealt = searchDeck(deck, consoleInput.getRankToSearchFor(),
+                consoleInput.getNumberOfMatchesToSearchFor());
 
         //gets the absolute value of the difference of guess vs actual, and divides by number of cards needed
-        double score = ScoreCalculator.calculateScore(cardGuessNo, input.getNumberOfCardsNeededGuess(),
-                input.getNumberOfMatchesToSearchFor());
+        double score = ScoreCalculator.calculateScore(numberOfCardsDealt, consoleInput.getNumberOfCardsNeededGuess(),
+                consoleInput.getNumberOfMatchesToSearchFor());
 
-        GameResult result = new GameResult(score, input.getPlayerName(), deck, input.getRankToSearchFor(),
-        input.getNumberOfMatchesToSearchFor(), input.getNumberOfCardsNeededGuess());
+        GameResult gameResult = new GameResult(score, consoleInput.getPlayerName(), deck,
+                consoleInput.getRankToSearchFor(), consoleInput.getNumberOfMatchesToSearchFor(),
+                consoleInput.getNumberOfCardsNeededGuess());
 
-        result.resultMessage(cardGuessNo);
+        gameResult.resultMessage(numberOfCardsDealt);
 
-        return result;
+        return gameResult;
     }
 
-    public static int searchDeck(Deck deck, Rank rank, int numberMatchesToSearchFor) {
-        int cardGuessNo = 0;
+    public static int searchDeck(Deck deck, Rank targetRank, int numberMatchesToSearchFor) {
+        int numberOfCardsDealt = 0;
 
-        for (Card c : deck)
+        for (Card card : deck)
         {
             if (numberMatchesToSearchFor != 0){
-                cardGuessNo++;
-                System.out.println("Dealt: " + c);
-                if(c.getRank() == rank){
+                numberOfCardsDealt++;
+                System.out.println("Dealt: " + card);
+                if(card.getRank() == targetRank){
                     System.out.println("Match found");
                     numberMatchesToSearchFor--;
                 }
             }
         }
-        return cardGuessNo;
+        return numberOfCardsDealt;
     }
 }

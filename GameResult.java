@@ -17,8 +17,8 @@ public class GameResult {
         this.numberOfCardsNeededGuess = numberOfCardsNeededGuess;
     }
 
-    public void resultMessage(int numberOfCardsDrew){
-        System.out.println("It took " + numberOfCardsDrew + " cards to find " +
+    public void resultMessage(int numberOfCardsDealt){
+        System.out.println("It took " + numberOfCardsDealt + " cards to find " +
                 this.numberOfMatchesToSearchFor + " matches of rank " + this.rankToSearchFor +
                 ". You guessed it would take " + this.numberOfCardsNeededGuess +". Your score is " + this.score);
     }

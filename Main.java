@@ -4,10 +4,10 @@ import java.util.Scanner;
 
 public class Main {
 
-    public static void main(String[] args) {
+    public static void main(String[] commandLineArguments) {
         Deck deck = new Deck();
-        ConsoleInput input = new ConsoleInput();
+        ConsoleInput consoleInput = new ConsoleInput();
 
-        PlayGame playGame = new PlayGame(input, deck);
+        PlayGame playGame = new PlayGame(consoleInput, deck);
     }
 }

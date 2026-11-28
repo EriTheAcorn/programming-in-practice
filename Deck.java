@@ -8,9 +8,9 @@ public class Deck implements Iterable<Card>{
     public Deck() {
         deck = new ArrayList<Card>(Rank.values().length * Suit.values().length); //for efficiency
 
-        for(Suit s : Suit.values())
-            for(Rank r : Rank.values())
-                deck.add(new Card(s,r));
+        for(Suit suit : Suit.values())
+            for(Rank rank : Rank.values())
+                deck.add(new Card(suit, rank));
     }
 
     public Deck shuffle() {
