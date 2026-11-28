@@ -73,7 +73,7 @@ public class ResultStore {
         Rank rankToSearchFor = Rank.valueOf(fields.get(2));
         int numberOfMatchesToSearchFor = Integer.parseInt(fields.get(3));
         int numberOfCardsNeededGuess = Integer.parseInt(fields.get(4));
-        if (!Double.isFinite(score) || numberOfMatchesToSearchFor < 1 || numberOfMatchesToSearchFor > 4) {
+        if (!Double.isFinite(score) || numberOfMatchesToSearchFor < 2 || numberOfMatchesToSearchFor > 4) {
             throw new IllegalArgumentException("invalid score or match count");
         }
         List<Card> cards = parseCards(fields.get(fields.size() - 1));

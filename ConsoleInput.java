@@ -86,7 +86,7 @@ public class ConsoleInput {
     }
 
     public void setNumberOfMatchesToSearchFor() {
-        this.numberOfMatchesToSearchFor = readInteger("How many rank matches are required?\n", 1, 4);
+        this.numberOfMatchesToSearchFor = readInteger("How many rank matches are required?\n", 2, 4);
     }
 
     public void resultMessage(GameResult result) {
@@ -105,7 +105,7 @@ public class ConsoleInput {
     }
 
     public void showLeaderboard(List<GameResult> results) {
-        System.out.println("Choose a leaderboard: 0 = overall, 1-4 = number of matches, or B = back");
+        System.out.println("Choose a leaderboard: 2, 3 or 4 matches, or B = back");
         String choice = readLine();
 
         if (choice.equalsIgnoreCase("B")) {
@@ -116,22 +116,16 @@ public class ConsoleInput {
         try {
             numberOfMatchesToSearchFor = Integer.parseInt(choice);
         } catch (NumberFormatException exception) {
-            System.out.println("Please select 0-4 or B.");
+            System.out.println("Please select 2, 3, 4 or B.");
             return;
         }
-        if (numberOfMatchesToSearchFor < 0 || numberOfMatchesToSearchFor > 4) {
-            System.out.println("Please select 0-4 or B.");
+        if (numberOfMatchesToSearchFor < 2 || numberOfMatchesToSearchFor > 4) {
+            System.out.println("Please select 2, 3, 4 or B.");
             return;
         }
 
         List<GameResult> top = Leaderboard.topFive(results, numberOfMatchesToSearchFor);
-
-        if(numberOfMatchesToSearchFor == 0){
-            System.out.println("Overall leaderboard:");
-        }
-        else{
-            System.out.println(numberOfMatchesToSearchFor + "-match leaderboard:");
-        }
+        System.out.println(numberOfMatchesToSearchFor + "-match leaderboard:");
 
         if (top.isEmpty()) {
             System.out.println("No saved results.");
@@ -165,7 +159,7 @@ public class ConsoleInput {
     public void setNumberOfCardsGuess() {
         String prompt = String.format("How many cards do you think will be dealt before %s matches of rank %s are found?",
                 getNumberOfMatchesToSearchFor(), getRankToSearchFor());
-        this.numberOfCardsNeededGuess = readInteger(prompt, 1, 52);
+        this.numberOfCardsNeededGuess = readInteger(prompt, getNumberOfMatchesToSearchFor(), 52);
     }
 
     public void setRankToSearchFor(String playerName) {

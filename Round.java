@@ -35,8 +35,8 @@ public class Round {
 
     private static int searchDeck(Iterable<Card> cards, Rank targetRank, int numberOfMatchesToSearchFor,
                                   boolean displayCards) {
-        if (numberOfMatchesToSearchFor < 1) {
-            throw new IllegalArgumentException("The number of matches must be positive.");
+        if (numberOfMatchesToSearchFor < 2 || numberOfMatchesToSearchFor > 4) {
+            throw new IllegalArgumentException("The number of matches must be 2, 3 or 4.");
         }
         int numberOfCardsDealt = 0;
         for (Card card : cards) {
