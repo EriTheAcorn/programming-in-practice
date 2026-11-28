@@ -20,25 +20,39 @@ public class Round {
                 consoleInput.getRankToSearchFor(), consoleInput.getNumberOfMatchesToSearchFor(),
                 consoleInput.getNumberOfCardsNeededGuess());
 
-        gameResult.resultMessage(numberOfCardsDealt);
+        consoleInput.resultMessage(gameResult);
 
         return gameResult;
     }
 
-    public static int searchDeck(Deck deck, Rank targetRank, int numberMatchesToSearchFor) {
-        int numberOfCardsDealt = 0;
+    public static int searchDeck(Iterable<Card> cards, Rank targetRank, int numberMatchesToSearchFor) {
+        return searchDeck(cards, targetRank, numberMatchesToSearchFor, true);
+    }
 
-        for (Card card : deck)
-        {
-            if (numberMatchesToSearchFor != 0){
-                numberOfCardsDealt++;
+    public static int countCards(Iterable<Card> cards, Rank targetRank, int numberMatchesToSearchFor) {
+        return searchDeck(cards, targetRank, numberMatchesToSearchFor, false);
+    }
+
+    private static int searchDeck(Iterable<Card> cards, Rank targetRank, int numberMatchesToSearchFor,
+                                  boolean displayCards) {
+        if (numberMatchesToSearchFor < 1) {
+            throw new IllegalArgumentException("The number of matches must be positive.");
+        }
+        int numberOfCardsDealt = 0;
+        for (Card card : cards) {
+            numberOfCardsDealt++;
+            if (displayCards) {
                 System.out.println("Dealt: " + card);
-                if(card.getRank() == targetRank){
+            }
+            if (card.getRank() == targetRank) {
+                if (displayCards) {
                     System.out.println("Match found");
-                    numberMatchesToSearchFor--;
+                }
+                if (--numberMatchesToSearchFor == 0) {
+                    return numberOfCardsDealt;
                 }
             }
         }
-        return numberOfCardsDealt;
+        throw new IllegalArgumentException("Not enough cards match the target rank.");
     }
 }
