@@ -1,6 +1,7 @@
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Iterator;
+import java.util.List;
 
 public class Deck implements Iterable<Card>{
     ArrayList<Card> deck;
@@ -16,6 +17,10 @@ public class Deck implements Iterable<Card>{
     public Deck shuffle() {
         Collections.shuffle(deck);
         return this;
+    }
+
+    public List<Card> getCards() {
+        return List.copyOf(deck);
     }
 
     @Override

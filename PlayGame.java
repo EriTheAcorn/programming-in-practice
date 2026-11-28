@@ -1,8 +1,9 @@
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 
 public class PlayGame {
-    public PlayGame(ConsoleInput consoleInput, Deck deck) {
+    public PlayGame(ConsoleInput consoleInput, Deck deck, ResultStore store, List<GameResult> savedResults) {
 
         List<String> playerNames = new ArrayList<>();
         List<GameResult> results = new ArrayList<>();
@@ -15,11 +16,23 @@ public class PlayGame {
         }
 
         for(int i = 0; i < consoleInput.getNumberOfPlayers(); i++) {
-            results.add(Round.playGame(consoleInput, deck, playerNames.get(i)));
+            GameResult result = Round.playGame(consoleInput, deck, playerNames.get(i));
+            results.add(result);
+            try {
+                store.append(result);
+                savedResults.add(result);
+            } catch (IOException exception) {
+                System.err.println("Could not save result for " + result.getPlayerName() + ": " + exception.getMessage());
+            }
         }
 
         if (results.size() > 1) {
-            double lowestScore = results.stream().mapToDouble(GameResult::getScore).min().getAsDouble();
+            double lowestScore = 100;
+            for (int i = 0; i < results.size(); i++) {
+                if (results.get(i).getScore() < lowestScore) {
+                    lowestScore = results.get(i).getScore();
+                }
+            }
             List<String> winners = new ArrayList<>();
             for (GameResult result : results) {
                 if (result.getScore() == lowestScore) {

@@ -1,26 +1,22 @@
+import java.util.List;
+
 public class GameResult {
 
-    private double score;
-    private String playerName;
-    private Deck deck = new Deck();
-    private int numberOfMatchesToSearchFor = 0;
-    private int numberOfCardsNeededGuess = 0;
-    private Rank rankToSearchFor;
+    private final double score;
+    private final String playerName;
+    private final List<Card> cards;
+    private final int numberOfMatchesToSearchFor;
+    private final int numberOfCardsNeededGuess;
+    private final Rank rankToSearchFor;
 
-    public GameResult(double score, String playerName, Deck deck, Rank rankToSearchFor,
-                           int numberOfMatchesToSearchFor, int numberOfCardsNeededGuess) {
+    public GameResult(double score, String playerName, List<Card> cards, Rank rankToSearchFor,
+                      int numberOfMatchesToSearchFor, int numberOfCardsNeededGuess) {
         this.score = score;
         this.playerName = playerName;
-        this.deck = deck;
+        this.cards = List.copyOf(cards);
         this.rankToSearchFor = rankToSearchFor;
         this.numberOfMatchesToSearchFor = numberOfMatchesToSearchFor;
         this.numberOfCardsNeededGuess = numberOfCardsNeededGuess;
-    }
-
-    public void resultMessage(int numberOfCardsDealt){
-        System.out.println("It took " + numberOfCardsDealt + " cards to find " +
-                this.numberOfMatchesToSearchFor + " matches of rank " + this.rankToSearchFor +
-                ". You guessed it would take " + this.numberOfCardsNeededGuess +". Your score is " + this.score);
     }
 
     public double getScore() {
@@ -29,5 +25,25 @@ public class GameResult {
 
     public String getPlayerName() {
         return playerName;
+    }
+
+    public List<Card> getCards() {
+        return cards;
+    }
+
+    public int getNumberOfMatchesToSearchFor() {
+        return numberOfMatchesToSearchFor;
+    }
+
+    public int getNumberOfCardsNeededGuess() {
+        return numberOfCardsNeededGuess;
+    }
+
+    public Rank getRankToSearchFor() {
+        return rankToSearchFor;
+    }
+
+    public int getNumberOfCardsDealt() {
+        return Round.countCards(cards, rankToSearchFor, numberOfMatchesToSearchFor);
     }
 }

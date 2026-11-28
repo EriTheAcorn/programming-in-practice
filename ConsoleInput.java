@@ -23,7 +23,7 @@ public class ConsoleInput {
         }
     }
 
-    private String readLine() {
+    public String readLine() {
         if (!scanner.hasNextLine()) {
             if (scanner.ioException() != null) {
                 throw new UncheckedIOException(scanner.ioException());
@@ -87,6 +87,79 @@ public class ConsoleInput {
 
     public void setNumberOfMatchesToSearchFor() {
         this.numberOfMatchesToSearchFor = readInteger("How many rank matches are required?\n", 1, 4);
+    }
+
+    public void resultMessage(GameResult result) {
+        System.out.println("It took " + result.getNumberOfCardsDealt() + " cards to find " +
+                result.getNumberOfMatchesToSearchFor() + " matches of rank " + result.getRankToSearchFor() +
+                ". You guessed it would take " + result.getNumberOfCardsNeededGuess() +
+                ". Your score is " + result.getScore());
+    }
+
+    public void replay(GameResult result) {
+        System.out.println("Replay for " + result.getPlayerName() + ":");
+        System.out.println("Rank: " + result.getRankToSearchFor() + ", matches: "
+                + result.getNumberOfMatchesToSearchFor() + ", guess: " + result.getNumberOfCardsNeededGuess());
+        Round.searchDeck(result.getCards(), result.getRankToSearchFor(), result.getNumberOfMatchesToSearchFor());
+        resultMessage(result);
+    }
+
+    public void showLeaderboard(List<GameResult> results) {
+        System.out.println("Choose a leaderboard: 0 = overall, 1-4 = number of matches, or B = back");
+        String choice = readLine();
+
+        if (choice.equalsIgnoreCase("B")) {
+            return;
+        }
+        int numberOfMatchesToSearchFor;
+
+        try {
+            numberOfMatchesToSearchFor = Integer.parseInt(choice);
+        } catch (NumberFormatException exception) {
+            System.out.println("Please select 0-4 or B.");
+            return;
+        }
+        if (numberOfMatchesToSearchFor < 0 || numberOfMatchesToSearchFor > 4) {
+            System.out.println("Please select 0-4 or B.");
+            return;
+        }
+
+        List<GameResult> top = Leaderboard.topFive(results, numberOfMatchesToSearchFor);
+
+        if(numberOfMatchesToSearchFor == 0){
+            System.out.println("Overall leaderboard:");
+        }
+        else{
+            System.out.println(numberOfMatchesToSearchFor + "-match leaderboard:");
+        }
+
+        if (top.isEmpty()) {
+            System.out.println("No saved results.");
+            return;
+        }
+
+        for (int i = 0; i < top.size(); i++) {
+            GameResult result = top.get(i);
+            System.out.println((i + 1) + ". " + result.getPlayerName() + " - " + result.getScore()
+                    + " (" + result.getNumberOfMatchesToSearchFor() + " matches)");
+        }
+
+        System.out.println("Enter an entry number to replay, or B to go back:");
+        choice = readLine();
+        
+        if (choice.equalsIgnoreCase("B")) {
+            return;
+        }
+        try {
+            int entry = Integer.parseInt(choice);
+            if (entry >= 1 && entry <= top.size()) {
+                replay(top.get(entry - 1));
+                return;
+            }
+        } catch (NumberFormatException exception) {
+            // Report invalid replay selections below.
+        }
+        System.out.println("Please select a displayed entry or B.");
     }
 
     public void setNumberOfCardsGuess() {
