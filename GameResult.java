@@ -22,4 +22,12 @@ public class GameResult {
                 this.numberOfMatchesToSearchFor + " matches of rank " + this.rankToSearchFor +
                 ". You guessed it would take " + this.numberOfCardsNeededGuess +". Your score is " + this.score);
     }
+
+    public double getScore() {
+        return score;
+    }
+
+    public String getPlayerName() {
+        return playerName;
+    }
 }

@@ -16,7 +16,7 @@ public class Round {
         double score = ScoreCalculator.calculateScore(numberOfCardsDealt, consoleInput.getNumberOfCardsNeededGuess(),
                 consoleInput.getNumberOfMatchesToSearchFor());
 
-        GameResult gameResult = new GameResult(score, consoleInput.getPlayerName(), deck,
+        GameResult gameResult = new GameResult(score, playerName, deck,
                 consoleInput.getRankToSearchFor(), consoleInput.getNumberOfMatchesToSearchFor(),
                 consoleInput.getNumberOfCardsNeededGuess());
 
