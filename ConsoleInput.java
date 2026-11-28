@@ -35,8 +35,8 @@ public class ConsoleInput {
         this.numberOfPlayers = Integer.parseInt(read.nextLine());
     }
 
-    public void setPlayerName() {
-        System.out.println("Input your name:");
+    public void setPlayerName(int playerNumber) {
+        System.out.printf("Player %s, input your name: ", playerNumber);
         this.playerName = read.nextLine();
     }
 
@@ -51,9 +51,10 @@ public class ConsoleInput {
         this.numberOfCardsNeededGuess = Integer.parseInt(read.nextLine());
     }
 
-    public void setRankToSearchFor() {
-        System.out.printf("%s, choose a target rank\n", getPlayerName());
-        String firstRank = read.nextLine().toUpperCase();
+    public void setRankToSearchFor(String playerName) {
+        System.out.printf("%s, choose a target rank\n", playerName);
+        this.rankToSearchFor = Rank.valueOf(read.nextLine().toUpperCase());
+
     }
 }
 
