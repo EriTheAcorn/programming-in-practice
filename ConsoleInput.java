@@ -104,6 +104,23 @@ public class ConsoleInput {
         resultMessage(result);
     }
 
+    public void offerReplay(List<GameResult> results) {
+        while (true) {
+            System.out.println("Would you like to replay the game? (Y/N)");
+            String choice = readLine();
+            if (choice.equalsIgnoreCase("N")) {
+                return;
+            }
+            if (choice.equalsIgnoreCase("Y")) {
+                for (GameResult result : results) {
+                    replay(result);
+                }
+                return;
+            }
+            System.out.println("Please enter Y or N.");
+        }
+    }
+
     public void showLeaderboard(List<GameResult> results) {
         System.out.println("Choose a leaderboard: 2, 3 or 4 matches, or B = back");
         String choice = readLine();

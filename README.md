@@ -15,6 +15,8 @@ Choose **View a leaderboard** to see the leaderboard for 2, 3 or 4 matches. Each
 
 Select a displayed entry to replay its original round. Replay shows the saved choices, dealt cards and result; it does not play a new round or save another score.
 
+After each game, the application asks whether to replay the game. Selecting yes replays every player's original choices and round, including the dealt cards and final score.
+
 Run the focused scoreboard checks with:
 
 ```sh

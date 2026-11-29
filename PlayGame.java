@@ -46,5 +46,6 @@ public class PlayGame {
                         + " with a score of " + lowestScore);
             }
         }
+        consoleInput.offerReplay(results);
     }
 }
