@@ -19,9 +19,8 @@ Select a displayed entry to replay its original round. Replay shows the saved ch
 
 After each game, the application asks whether to replay the game. Selecting yes replays every player's original choices and round, including the dealt cards and final score.
 
-Run the focused scoreboard checks with:
+Run the unit tests with:
 
 ```sh
-javac -d build *.java tests/ScoreboardTest.java
-java -cp build ScoreboardTest
+mvn test
 ```
