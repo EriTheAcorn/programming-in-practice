@@ -1,3 +1,6 @@
 /game-results.csv
 /build/
 /target/
+/.idea/
+/out/
+*.iml

@@ -24,18 +24,24 @@ public class Application {
 
         // main menu
         try {
+            consoleInput.clearScreen();
             while (true) {
-                System.out.println("\n1. Play a game\n2. View a leaderboard\n0. Exit");
+                System.out.println("\nRankMatch\n1. Play a game\n2. View a leaderboard"
+                        + "\n3. How to play\nB. Exit");
                 String choice = consoleInput.readLine();
-                if (choice.equals("0")) {
+                if (choice.equalsIgnoreCase("B")) {
                     return;
                 } else if (choice.equals("1")) {
                     new PlayGame(consoleInput, deck, store, results);
                 } else if (choice.equals("2")) {
                     consoleInput.showLeaderboard(results);
+                } else if (choice.equals("3")) {
+                    consoleInput.showRules();
                 } else {
-                    System.out.println("Please select 0, 1 or 2.");
+                    System.out.println("Please select 1, 2, 3 or B.");
+                    continue;
                 }
+                consoleInput.clearScreen();
             }
         } catch (ConsoleInput.InputEndedException exception) {
             System.out.println(exception.getMessage());

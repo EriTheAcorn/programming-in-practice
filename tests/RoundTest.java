@@ -9,6 +9,9 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Scanner;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -31,20 +34,51 @@ class RoundTest {
     }
 
     @Test
-    void searchDeckReturnsCardsDealtThroughRequestedMatchAndDisplaysCards() {
+    void searchDeckReportsCardsUntilTheRequestedMatch() {
         List<Card> cards = cards(Rank.ACE, Rank.TWO, Rank.ACE, Rank.KING, Rank.ACE);
+        List<String> dealtCards = new ArrayList<>();
 
-        int cardsDealt = Round.searchDeck(cards, TARGET_RANK, 3);
+        int cardsDealt = Round.searchDeck(cards, TARGET_RANK, 3,
+                (card, cardNumber, matchNumber, totalMatches) ->
+                        dealtCards.add(card.getRank() + ":" + cardNumber + ":" + matchNumber + ":" + totalMatches));
 
         assertEquals(5, cardsDealt);
-        assertEquals("Dealt: DIAMONDS: ACE\n"
-                + "Match found\n"
-                + "Dealt: DIAMONDS: TWO\n"
-                + "Dealt: DIAMONDS: ACE\n"
-                + "Match found\n"
-                + "Dealt: DIAMONDS: KING\n"
-                + "Dealt: DIAMONDS: ACE\n"
-                + "Match found\n", output.toString(StandardCharsets.UTF_8));
+        assertEquals(List.of("ACE:1:1:3", "TWO:2:0:3", "ACE:3:2:3", "KING:4:0:3", "ACE:5:3:3"),
+                dealtCards);
+    }
+
+    @Test
+    void reportsOnlyCardsThroughTheFinalMatch() {
+        List<Card> cards = cards(Rank.ACE, Rank.TWO, Rank.ACE);
+        List<Integer> cardNumbers = new ArrayList<>();
+
+        assertEquals(3, Round.searchDeck(cards, TARGET_RANK, 2,
+                (card, cardNumber, matchNumber, totalMatches) -> cardNumbers.add(cardNumber)));
+
+        assertEquals(List.of(1, 2, 3), cardNumbers);
+    }
+
+    @Test
+    void reportsInterruptedDelayAndRestoresInterruptStatus() {
+        Thread.currentThread().interrupt();
+        try {
+            IllegalStateException exception = assertThrows(IllegalStateException.class,
+                    ConsoleInput::pauseBetweenCards);
+            assertEquals("Card dealing was interrupted.", exception.getMessage());
+            assertTrue(Thread.currentThread().isInterrupted());
+        } finally {
+            Thread.interrupted();
+        }
+    }
+
+    @Test
+    void defaultDisplayPausesHalfASecondBetweenCards() {
+        long start = System.nanoTime();
+
+        ConsoleInput input = new ConsoleInput(new Scanner(""), ConsoleInput::pauseBetweenCards, false);
+        input.dealCards(cards(Rank.ACE, Rank.ACE), TARGET_RANK, 2);
+
+        assertTrue(System.nanoTime() - start >= TimeUnit.MILLISECONDS.toNanos(500));
     }
 
     @Test
@@ -61,8 +95,8 @@ class RoundTest {
     void searchDeckAcceptsMinimumAndMaximumMatchCounts() {
         List<Card> cards = cards(Rank.ACE, Rank.TWO, Rank.ACE, Rank.THREE, Rank.ACE, Rank.FOUR, Rank.ACE);
 
-        assertEquals(3, Round.searchDeck(cards, TARGET_RANK, 2));
-        assertEquals(7, Round.searchDeck(cards, TARGET_RANK, 4));
+        assertEquals(3, Round.searchDeck(cards, TARGET_RANK, 2, (card, cardNumber, matchNumber, totalMatches) -> {}));
+        assertEquals(7, Round.searchDeck(cards, TARGET_RANK, 4, (card, cardNumber, matchNumber, totalMatches) -> {}));
     }
 
     @Test
@@ -80,7 +114,8 @@ class RoundTest {
 
         for (int matchCount : List.of(0, 1, 5, 6)) {
             IllegalArgumentException exception = assertThrows(IllegalArgumentException.class,
-                    () -> Round.searchDeck(cards, TARGET_RANK, matchCount));
+                    () -> Round.searchDeck(cards, TARGET_RANK, matchCount,
+                            (card, cardNumber, matchNumber, totalMatches) -> {}));
             assertEquals("The number of matches must be 2, 3 or 4.", exception.getMessage());
         }
     }
@@ -99,7 +134,8 @@ class RoundTest {
     @Test
     void searchDeckRejectsDeckWithoutEnoughMatchingCards() {
         IllegalArgumentException exception = assertThrows(IllegalArgumentException.class,
-                () -> Round.searchDeck(cards(Rank.ACE, Rank.TWO, Rank.ACE), TARGET_RANK, 3));
+                () -> Round.searchDeck(cards(Rank.ACE, Rank.TWO, Rank.ACE), TARGET_RANK, 3,
+                        (card, cardNumber, matchNumber, totalMatches) -> {}));
 
         assertEquals("Not enough cards match the target rank.", exception.getMessage());
     }
@@ -131,6 +167,17 @@ class RoundTest {
         assertEquals(3, result.getNumberOfCardsDealt());
         assertEquals(0.5, result.getScore());
         assertEquals(result, consoleInput.reportedResult);
+    }
+
+    @Test
+    void playGameUsesTheCardDisplayPause() {
+        AtomicInteger pauses = new AtomicInteger();
+        ConsoleInput input = new ConsoleInput(new Scanner("A\n2\n3\n"), pauses::incrementAndGet);
+
+        Round.playGame(input, new FixedDeck(cards(Rank.ACE, Rank.TWO, Rank.ACE)), "Alice");
+
+        assertEquals(2, pauses.get());
+        assertTrue(output.toString(StandardCharsets.UTF_8).contains("Dealt card 3:"));
     }
 
     @Test
@@ -213,6 +260,7 @@ class RoundTest {
         private GameResult reportedResult;
 
         private RecordingConsoleInput(Rank rank, int matchCount, int guess) {
+            super(new Scanner(""), () -> {});
             this.rank = rank;
             this.matchCount = matchCount;
             this.guess = guess;

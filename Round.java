@@ -1,6 +1,10 @@
 import java.util.concurrent.ThreadLocalRandom;
 
 public class Round {
+    @FunctionalInterface
+    interface CardDealtListener {
+        void onCardDealt(Card card, int cardNumber, int matchNumber, int totalMatches);
+    }
 
     public static GameResult playGame(ConsoleInput consoleInput, Deck deck, String playerName) {
         deck.shuffle();
@@ -35,7 +39,7 @@ public class Round {
             guess = consoleInput.getNumberOfCardsNeededGuess();
         }
 
-        int numberOfCardsDealt = searchDeck(deck, targetRank, numberOfMatches);
+        int numberOfCardsDealt = consoleInput.dealCards(deck, targetRank, numberOfMatches);
 
         //gets the absolute value of the difference of guess vs actual, and divides by number of cards needed
         double score = ScoreCalculator.calculateScore(numberOfCardsDealt, guess, numberOfMatches);
@@ -47,32 +51,28 @@ public class Round {
         return gameResult;
     }
 
-    public static int searchDeck(Iterable<Card> cards, Rank targetRank, int numberOfMatchesToSearchFor) {
-        return searchDeck(cards, targetRank, numberOfMatchesToSearchFor, true);
-    }
-
     public static int countCards(Iterable<Card> cards, Rank targetRank, int numberOfMatchesToSearchFor) {
-        return searchDeck(cards, targetRank, numberOfMatchesToSearchFor, false);
+        return searchDeck(cards, targetRank, numberOfMatchesToSearchFor,
+                (card, cardNumber, matchNumber, totalMatches) -> {});
     }
 
-    private static int searchDeck(Iterable<Card> cards, Rank targetRank, int numberOfMatchesToSearchFor,
-                                  boolean displayCards) {
+    static int searchDeck(Iterable<Card> cards, Rank targetRank, int numberOfMatchesToSearchFor,
+                          CardDealtListener listener) {
         if (numberOfMatchesToSearchFor < 2 || numberOfMatchesToSearchFor > 4) {
             throw new IllegalArgumentException("The number of matches must be 2, 3 or 4.");
         }
         int numberOfCardsDealt = 0;
+        int matchesFound = 0;
         for (Card card : cards) {
+            boolean matches = card.getRank() == targetRank;
             numberOfCardsDealt++;
-            if (displayCards) {
-                System.out.println("Dealt: " + card);
+            if (matches) {
+                matchesFound++;
             }
-            if (card.getRank() == targetRank) {
-                if (displayCards) {
-                    System.out.println("Match found");
-                }
-                if (--numberOfMatchesToSearchFor == 0) {
-                    return numberOfCardsDealt;
-                }
+            listener.onCardDealt(card, numberOfCardsDealt, matches ? matchesFound : 0,
+                    numberOfMatchesToSearchFor);
+            if (matchesFound == numberOfMatchesToSearchFor) {
+                return numberOfCardsDealt;
             }
         }
         throw new IllegalArgumentException("Not enough cards match the target rank.");

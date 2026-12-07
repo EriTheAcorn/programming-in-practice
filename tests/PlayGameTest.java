@@ -9,6 +9,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Scanner;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -48,6 +49,10 @@ class PlayGameTest {
         assertEquals(List.of("Alice", "Bob"), savedResults.stream().map(GameResult::getPlayerName).toList());
         assertEquals(2, consoleInput.replayedResults.size());
         assertTrue(output.toString(StandardCharsets.UTF_8).contains("Winner: Alice with a score of 0.0"));
+        assertTrue(output.toString(StandardCharsets.UTF_8).contains(
+                "Alice | rank: ACE | matches: 2 | guess: 3 | dealt: 3 | score: 0.0"));
+        assertTrue(output.toString(StandardCharsets.UTF_8).contains(
+                "Bob | rank: ACE | matches: 2 | guess: 5 | dealt: 3 | score: 1.0"));
         assertTrue(error.toString(StandardCharsets.UTF_8).isEmpty());
     }
 
@@ -75,6 +80,52 @@ class PlayGameTest {
         assertEquals(1, consoleInput.replayedResults.size());
         assertTrue(error.toString(StandardCharsets.UTF_8).contains("Could not save result for Alice:"));
         assertFalse(output.toString(StandardCharsets.UTF_8).contains("Winner:"));
+    }
+
+    @Test
+    void clearsBetweenTurnsOnlyAfterThePreviousPlayerCanReadTheirResult() {
+        ConsoleInput input = new ConsoleInput(new Scanner("2\nAlice\nBob\nA\n2\n3\n\nA\n2\n3\nN\n"),
+                () -> {}, true);
+        List<GameResult> savedResults = new ArrayList<>();
+
+        new PlayGame(input, new FixedDeck(), new ResultStore(tempDir.resolve("results.csv")), savedResults);
+
+        String text = output.toString(StandardCharsets.UTF_8);
+        String clear = "\033[2J\033[H";
+        assertEquals(2, savedResults.size());
+        assertTrue(text.contains("Score: 0.0 (lower is better)\nNext player: Bob\n"
+                + "Press Enter to continue.\n" + clear + "Turn 2 of 2: Bob\n"));
+        assertEquals(3, text.split("\033\\[2J\033\\[H", -1).length - 1);
+    }
+
+    @Test
+    void cancellingDuringSetupDoesNotPlayOrSaveAnyRounds() {
+        for (String setup : List.of("b\n\n", "2\nAlice\nB\n\n")) {
+            List<GameResult> savedResults = new ArrayList<>();
+            FixedDeck deck = new FixedDeck();
+            ConsoleInput input = new ConsoleInput(new Scanner(setup), () -> {}, false);
+            Path path = tempDir.resolve("cancelled-results.csv");
+
+            new PlayGame(input, deck, new ResultStore(path), savedResults);
+
+            assertTrue(savedResults.isEmpty());
+            assertFalse(java.nio.file.Files.exists(path));
+        }
+        assertTrue(output.toString(StandardCharsets.UTF_8).contains("Game setup cancelled."));
+        assertFalse(output.toString(StandardCharsets.UTF_8).contains("Turn 1 of"));
+    }
+
+    @Test
+    void cancelCommandDoesNotInterruptAnActiveTurn() {
+        List<GameResult> savedResults = new ArrayList<>();
+        ConsoleInput input = new ConsoleInput(new Scanner("1\nAlice\nb\nA\n2\n3\nN\n"),
+                () -> {}, false);
+
+        new PlayGame(input, new FixedDeck(), new ResultStore(tempDir.resolve("results.csv")), savedResults);
+
+        assertEquals(1, savedResults.size());
+        assertTrue(output.toString(StandardCharsets.UTF_8).contains("Enter a rank name"));
+        assertFalse(output.toString(StandardCharsets.UTF_8).contains("Game setup cancelled."));
     }
 
     private static class FixedDeck extends Deck {
@@ -107,6 +158,7 @@ class PlayGameTest {
         private List<GameResult> replayedResults = List.of();
 
         private RecordingConsoleInput(List<String> names, List<Integer> guesses) {
+            super(new Scanner(""), () -> {});
             this.names = names;
             this.guesses = guesses;
         }
@@ -165,6 +217,10 @@ class PlayGameTest {
         @Override
         public void offerReplay(List<GameResult> results) {
             replayedResults = results;
+        }
+
+        @Override
+        void waitForContinue() {
         }
     }
 }

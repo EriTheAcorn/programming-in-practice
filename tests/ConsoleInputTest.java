@@ -1,4 +1,5 @@
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -7,6 +8,7 @@ import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Scanner;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -48,13 +50,16 @@ class ConsoleInputTest {
 
     @Test
     void acceptsRankAliasesAndRetriesInvalidRanks() {
-        ConsoleInput input = input("invalid\nq\n10\n");
+        ConsoleInput input = input("invalid\nq\n10\n1\n");
 
         input.setRankToSearchFor("Sam");
         assertEquals(Rank.QUEEN, input.getRankToSearchFor());
 
         input.setRankToSearchFor("Sam");
         assertEquals(Rank.TEN, input.getRankToSearchFor());
+
+        input.setRankToSearchFor("Sam");
+        assertEquals(Rank.ACE, input.getRankToSearchFor());
         assertTrue(output.toString(StandardCharsets.UTF_8).contains("Enter a rank name"));
     }
 
@@ -77,7 +82,7 @@ class ConsoleInputTest {
 
         input.offerReplay(List.of());
 
-        assertTrue(output.toString(StandardCharsets.UTF_8).contains("Please enter Y or N."));
+        assertTrue(output.toString(StandardCharsets.UTF_8).contains("Please enter Y, N or B."));
     }
 
     @Test
@@ -85,14 +90,73 @@ class ConsoleInputTest {
         List<Card> cards = List.of(new Card(Suit.DIAMONDS, Rank.ACE),
                 new Card(Suit.CLUBS, Rank.ACE));
         GameResult result = new GameResult(0.0, "Morgan", cards, Rank.ACE, 2, 2);
-        ConsoleInput input = input("2\n1\n");
+        ConsoleInput input = input("2\n1\n\n");
 
         input.showLeaderboard(List.of(result));
 
         String text = output.toString(StandardCharsets.UTF_8);
         assertTrue(text.contains("2-match leaderboard:"));
-        assertTrue(text.contains("Morgan - 0.0 (2 matches)"));
+        assertTrue(text.contains("Player  Score (lower is better)"));
+        assertTrue(text.contains("1.   Morgan  0.0"));
         assertTrue(text.contains("Replay for Morgan:"));
+    }
+
+    @Test
+    void replayUsesTheSamePacedCardDisplay() {
+        GameResult result = new GameResult(0.0, "Morgan",
+                List.of(new Card(Suit.DIAMONDS, Rank.ACE), new Card(Suit.CLUBS, Rank.ACE)),
+                Rank.ACE, 2, 2);
+        AtomicInteger pauses = new AtomicInteger();
+        ConsoleInput input = new ConsoleInput(new Scanner("\n"), pauses::incrementAndGet, true);
+
+        input.replay(result);
+
+        assertEquals(1, pauses.get());
+        assertTrue(output.toString(StandardCharsets.UTF_8).contains("Dealt card 2:"));
+        assertTrue(output.toString(StandardCharsets.UTF_8).contains("| CLUBS      |"));
+        assertTrue(output.toString(StandardCharsets.UTF_8).contains("\033[1;32mDealt card 1:"));
+        assertTrue(output.toString(StandardCharsets.UTF_8).contains("*** MATCH FOUND (2/2) ***\n\033[0m"));
+        assertEquals(1, output.toString(StandardCharsets.UTF_8).split("\033\\[2J\033\\[H", -1).length - 1);
+        assertTrue(output.toString(StandardCharsets.UTF_8).endsWith("Press Enter to continue.\n"));
+    }
+
+    @Test
+    void displaysRankSymbolsAndMatchProgressWithoutAnsiWhenDisabled() {
+        List<Card> cards = List.of(new Card(Suit.HEARTS, Rank.TEN),
+                new Card(Suit.CLUBS, Rank.TWO),
+                new Card(Suit.SPADES, Rank.TEN));
+        AtomicInteger pauses = new AtomicInteger();
+        ConsoleInput input = new ConsoleInput(new Scanner(""), pauses::incrementAndGet, false);
+
+        assertEquals(3, input.dealCards(cards, Rank.TEN, 2));
+
+        String text = output.toString(StandardCharsets.UTF_8);
+        assertTrue(text.contains("| 10         |\n| HEARTS     |\n|         10 |"));
+        assertTrue(text.contains("| 2          |\n| CLUBS      |"));
+        assertTrue(text.contains("*** MATCH FOUND (1/2) ***"));
+        assertTrue(text.contains("*** MATCH FOUND (2/2) ***"));
+        assertFalse(text.contains("\033["));
+        assertEquals(2, pauses.get());
+    }
+
+    @Test
+    void leavesRedirectedOutputFreeOfClearSequences() {
+        ConsoleInput input = new ConsoleInput(new Scanner(""), () -> {}, false);
+
+        input.clearScreen();
+
+        assertEquals("", output.toString(StandardCharsets.UTF_8));
+    }
+
+    @Test
+    void returnsFromAnEmptyLeaderboardToSelection() {
+        ConsoleInput input = new ConsoleInput(new Scanner("2\nb\nB\n"), () -> {}, true);
+
+        input.showLeaderboard(List.of());
+
+        String text = output.toString(StandardCharsets.UTF_8);
+        assertTrue(text.contains("No saved results.\nEnter B to go back:\n"));
+        assertEquals(3, text.split("\033\\[2J\033\\[H", -1).length - 1);
     }
 
     @Test
@@ -104,10 +168,66 @@ class ConsoleInputTest {
         input("").resultMessage(result);
 
         assertTrue(output.toString(StandardCharsets.UTF_8).contains(
-                "It took 2 cards to find 2 matches of rank ACE. You guessed it would take 3. Your score is 0.5"));
+                "Round result for Morgan:\n  Rank: ACE\n  Matches: 2\n  Guess: 3\n"
+                + "  Cards dealt: 2\n  Score: 0.5 (lower is better)"));
+    }
+
+    @Test
+    void retriesLeaderboardAndReplaySelectionsWithoutLeavingTheScreen() {
+        GameResult result = new GameResult(0.0, "Morgan",
+                List.of(new Card(Suit.DIAMONDS, Rank.ACE), new Card(Suit.CLUBS, Rank.ACE)),
+                Rank.ACE, 2, 2);
+        ConsoleInput input = input("bad\n5\n2\nbad\n3\n1\n\n");
+
+        input.showLeaderboard(List.of(result));
+
+        String text = output.toString(StandardCharsets.UTF_8);
+        assertEquals(2, text.split("Please select 2, 3, 4 or B\\.", -1).length - 1);
+        assertEquals(2, text.split("Please select a displayed entry or B\\.", -1).length - 1);
+        assertTrue(text.contains("Replay for Morgan:"));
+    }
+
+    @Test
+    void backFromLeaderboardResultsReturnsToSelection() {
+        GameResult result = new GameResult(0.0, "Morgan",
+                List.of(new Card(Suit.DIAMONDS, Rank.ACE), new Card(Suit.CLUBS, Rank.ACE)),
+                Rank.ACE, 2, 2);
+        ConsoleInput input = input("2\nb\n3\nb\nb\n");
+
+        input.showLeaderboard(List.of(result));
+
+        String text = output.toString(StandardCharsets.UTF_8);
+        assertTrue(text.contains("2-match leaderboard:"));
+        assertTrue(text.contains("3-match leaderboard:\nNo saved results."));
+        assertEquals(3, text.split("Choose a leaderboard:", -1).length - 1);
+    }
+
+    @Test
+    void backSkipsTheReplayOffer() {
+        input("b\n").offerReplay(List.of());
+
+        assertTrue(output.toString(StandardCharsets.UTF_8).contains("B = back to menu"));
+    }
+
+    @Test
+    void offersRangesAndExamplesBeforeInput() {
+        ConsoleInput input = input("2\nSam\nq\n3\n10\n");
+
+        input.setNumberOfPlayers();
+        input.setPlayerName(1);
+        input.setRankToSearchFor("Sam");
+        input.setNumberOfMatchesToSearchFor();
+        input.setNumberOfCardsGuess();
+
+        String text = output.toString(StandardCharsets.UTF_8);
+        assertTrue(text.contains("players (1-4)"));
+        assertTrue(text.contains("or Computer"));
+        assertTrue(text.contains("A, 2-10, J, Q, K"));
+        assertTrue(text.contains("matches are required (2-4)"));
+        assertTrue(text.contains("(enter 3-52)"));
     }
 
     private static ConsoleInput input(String text) {
-        return new ConsoleInput(new Scanner(text));
+        return new ConsoleInput(new Scanner(text), () -> {});
     }
 }
