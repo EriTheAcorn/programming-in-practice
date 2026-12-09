@@ -7,13 +7,14 @@ class Card {
         this.rank = rank;
     }
 
-    public String toString () {
-        return String.format ("%s: %s", suit, rank);
+    public String toString() {
+        return String.format("%s: %s", suit, rank);
     }
 
     public Suit getSuit() {
         return suit;
     }
+
     public Rank getRank() {
         return rank;
     }

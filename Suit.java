@@ -1,4 +1,4 @@
-//for usage in classes, taken from https://stackoverflow.com/a/39419276
+// The suits used for the 52 cards in the deck.
 public enum Suit {
     DIAMONDS,
     CLUBS,

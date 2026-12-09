@@ -1,6 +1,6 @@
 import java.util.Locale;
 
-//for usage in classes, taken from https://stackoverflow.com/a/39419276
+// Used as a single place for rank values and their short display symbols.
 public enum Rank {
     ACE("A"),
     TWO("2"),

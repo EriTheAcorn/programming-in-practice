@@ -3,6 +3,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
 
@@ -10,7 +11,7 @@ class GameResultTest {
     @Test
     void storesRoundDetailsAndCountsCardsDealt() {
         List<Card> cards = cards(Rank.TWO, Rank.ACE, Rank.KING, Rank.ACE);
-        GameResult result = new GameResult(1.0, "Morgan", cards, Rank.ACE, 2, 2);
+        GameResult result = new GameResult(1.0, "Morgan", cards, Rank.ACE, 2, 2, UUID.randomUUID());
 
         assertEquals(1.0, result.getScore());
         assertEquals("Morgan", result.getPlayerName());
@@ -24,7 +25,7 @@ class GameResultTest {
     @Test
     void copiesCardsWhenCreatedAndReturnsAnImmutableList() {
         List<Card> cards = new ArrayList<>(cards(Rank.ACE, Rank.TWO, Rank.ACE));
-        GameResult result = new GameResult(0.0, "Morgan", cards, Rank.ACE, 2, 3);
+        GameResult result = new GameResult(0.0, "Morgan", cards, Rank.ACE, 2, 3, UUID.randomUUID());
 
         cards.clear();
 

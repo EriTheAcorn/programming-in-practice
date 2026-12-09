@@ -3,6 +3,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
 
@@ -38,6 +39,7 @@ class LeaderboardTest {
     }
 
     private static GameResult result(String name, double score, int matches) {
-        return new GameResult(score, name, List.of(new Card(Suit.DIAMONDS, Rank.ACE)), Rank.ACE, matches, 2);
+        return new GameResult(score, name, List.of(new Card(Suit.DIAMONDS, Rank.ACE)), Rank.ACE, matches, 2,
+                UUID.randomUUID());
     }
 }

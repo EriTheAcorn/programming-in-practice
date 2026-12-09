@@ -3,15 +3,17 @@ import java.util.Collections;
 import java.util.Iterator;
 import java.util.List;
 
-public class Deck implements Iterable<Card>{
+public class Deck implements Iterable<Card> {
     ArrayList<Card> deck;
 
     public Deck() {
-        deck = new ArrayList<Card>(Rank.values().length * Suit.values().length); //for efficiency
+        deck = new ArrayList<Card>(Rank.values().length * Suit.values().length);
 
-        for(Suit suit : Suit.values())
-            for(Rank rank : Rank.values())
+        for (Suit suit : Suit.values()) {
+            for (Rank rank : Rank.values()) {
                 deck.add(new Card(suit, rank));
+            }
+        }
     }
 
     public Deck shuffle() {

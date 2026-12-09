@@ -1,4 +1,5 @@
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.UUID;
 
 public class Round {
     @FunctionalInterface
@@ -6,14 +7,13 @@ public class Round {
         void onCardDealt(Card card, int cardNumber, int matchNumber, int totalMatches);
     }
 
-    public static GameResult playGame(ConsoleInput consoleInput, Deck deck, String playerName) {
+    public static GameResult playGame(ConsoleInput consoleInput, Deck deck, String playerName, UUID gameId) {
         deck.shuffle();
 
         Rank targetRank;
         int numberOfMatches;
         int guess;
         if (playerName.equalsIgnoreCase("Computer")) {
-
             ThreadLocalRandom random = ThreadLocalRandom.current();
             Rank[] ranks = Rank.values();
 
@@ -29,8 +29,7 @@ public class Round {
 
             System.out.println(playerName + " chose rank " + targetRank + ", " + numberOfMatches
                     + " matches and a guess of " + guess + " cards.");
-        } 
-        else {
+        } else {
             consoleInput.setRankToSearchFor(playerName);
             consoleInput.setNumberOfMatchesToSearchFor();
             consoleInput.setNumberOfCardsGuess();
@@ -41,10 +40,12 @@ public class Round {
 
         int numberOfCardsDealt = consoleInput.dealCards(deck, targetRank, numberOfMatches);
 
-        //gets the absolute value of the difference of guess vs actual, and divides by number of cards needed
+        // The score is the difference between the guess and the actual position,
+        // divided by the number of matches.
         double score = ScoreCalculator.calculateScore(numberOfCardsDealt, guess, numberOfMatches);
 
-        GameResult gameResult = new GameResult(score, playerName, deck.getCards(), targetRank, numberOfMatches, guess);
+        GameResult gameResult = new GameResult(score, playerName, deck.getCards(), targetRank, numberOfMatches, guess,
+                gameId);
 
         consoleInput.resultMessage(gameResult);
 

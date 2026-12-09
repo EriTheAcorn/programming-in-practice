@@ -78,7 +78,7 @@ class PlayGameTest {
 
         assertTrue(savedResults.isEmpty());
         assertEquals(1, consoleInput.replayedResults.size());
-        assertTrue(error.toString(StandardCharsets.UTF_8).contains("Could not save result for Alice:"));
+        assertTrue(error.toString(StandardCharsets.UTF_8).contains("Could not save game"));
         assertFalse(output.toString(StandardCharsets.UTF_8).contains("Winner:"));
     }
 
@@ -126,6 +126,65 @@ class PlayGameTest {
         assertEquals(1, savedResults.size());
         assertTrue(output.toString(StandardCharsets.UTF_8).contains("Enter a rank name"));
         assertFalse(output.toString(StandardCharsets.UTF_8).contains("Game setup cancelled."));
+    }
+
+    @Test
+    void asksForAnotherNameWhenHumanNamesMatchIgnoringCase() {
+        ConsoleInput input = new ConsoleInput(new Scanner(
+                "2\nAlice\nALICE\nBob\nA\n2\n3\n\nA\n2\n3\nN\n"), () -> {}, false);
+        List<GameResult> results = new ArrayList<>();
+
+        new PlayGame(input, new FixedDeck(), new ResultStore(tempDir.resolve("results.csv")), results);
+
+        assertEquals(List.of("Alice", "Bob"), results.stream().map(GameResult::getPlayerName).toList());
+        assertTrue(output.toString(StandardCharsets.UTF_8).contains("Each human player must use a different name."));
+    }
+
+    @Test
+    void interruptedGameDoesNotSaveAnyTurnsOrAwardAchievements() throws Exception {
+        Path path = tempDir.resolve("results.csv");
+        ConsoleInput input = new ConsoleInput(new Scanner("1\n2\nAlice\nBob\nA\n2\n3\n\n"), () -> {}, false);
+
+        new Application(input, new Deck(), new ResultStore(path)).run();
+
+        ResultStore store = new ResultStore(path);
+        List<GameResult> loaded = store.load();
+        assertTrue(loaded.isEmpty());
+        assertFalse(java.nio.file.Files.exists(path));
+        assertEquals(0, Achievements.forPlayer("Alice", loaded).gamesPlayed());
+        assertFalse(output.toString(StandardCharsets.UTF_8).contains("Achievement unlocked"));
+    }
+
+    @Test
+    void completionSaveFailureDoesNotAnnounceOrCreditBadges() throws Exception {
+        Path path = tempDir.resolve("results.csv");
+        java.nio.file.Files.createDirectory(path);
+        ConsoleInput input = new ConsoleInput(new Scanner("1\nAlice\nA\n2\n3\nN\n"), () -> {}, false);
+        List<GameResult> results = new ArrayList<>();
+
+        new PlayGame(input, new Deck(), new ResultStore(path), results);
+
+        assertTrue(results.isEmpty());
+        assertTrue(error.toString(StandardCharsets.UTF_8).contains("Could not save game"));
+        assertFalse(output.toString(StandardCharsets.UTF_8).contains("Achievement unlocked"));
+        assertEquals(0, Achievements.forPlayer("Alice", results).gamesPlayed());
+    }
+
+    @Test
+    void announcesEachBadgeOnlyWhenFirstEarned() {
+        ResultStore store = new ResultStore(tempDir.resolve("results.csv"));
+        List<GameResult> results = new ArrayList<>();
+        new PlayGame(new RecordingConsoleInput(List.of("Alice"), List.of(3)), new FixedDeck(),
+                store, results);
+        String firstGame = output.toString(StandardCharsets.UTF_8);
+        assertTrue(firstGame.contains("Achievement unlocked for Alice: Perfect prediction"));
+        assertTrue(firstGame.contains("Achievement unlocked for Alice: 1 game played"));
+
+        output.reset();
+        new PlayGame(new RecordingConsoleInput(List.of("alice"), List.of(3)), new FixedDeck(),
+                store, results);
+        assertFalse(output.toString(StandardCharsets.UTF_8).contains("Achievement unlocked"));
+        assertEquals(2, Achievements.forPlayer("Alice", results).gamesPlayed());
     }
 
     private static class FixedDeck extends Deck {
