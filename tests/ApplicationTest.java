@@ -44,7 +44,7 @@ class ApplicationTest {
         new Application(consoleInput, new Deck(), new ResultStore(tempDir.resolve("results.csv"))).run();
 
         assertEquals(1, consoleInput.leaderboardCalls);
-        assertTrue(output.toString(StandardCharsets.UTF_8).contains("Please select 1, 2, 3 or B."));
+        assertTrue(output.toString(StandardCharsets.UTF_8).contains("Please select 1, 2, 3, 4 or B."));
     }
 
     @Test
@@ -56,7 +56,7 @@ class ApplicationTest {
         String text = output.toString(StandardCharsets.UTF_8);
         String clear = "\033[2J\033[H";
         assertTrue(text.startsWith(clear));
-        int feedback = text.indexOf("Please select 1, 2, 3 or B.");
+        int feedback = text.indexOf("Please select 1, 2, 3, 4 or B.");
         int nextMenu = text.indexOf("1. Play a game", feedback);
         assertTrue(feedback >= 0 && nextMenu > feedback);
         assertFalse(text.substring(feedback, nextMenu).contains(clear));
@@ -75,6 +75,23 @@ class ApplicationTest {
         assertEquals(1, results.size());
         assertEquals("Alice", results.get(0).getPlayerName());
         assertTrue(output.toString(StandardCharsets.UTF_8).contains("1. Play a game"));
+    }
+
+    @Test
+    void showsAchievementsAfterRestartWithoutCountingReplay() throws Exception {
+        Path resultsPath = tempDir.resolve("results.csv");
+        ConsoleInput first = new ConsoleInput(new java.util.Scanner(
+                "1\n1\nAlice\nACE\n2\n2\nY\nB\n"), () -> {}, false);
+        new Application(first, new Deck(), new ResultStore(resultsPath)).run();
+
+        output.reset();
+        ConsoleInput second = new ConsoleInput(new java.util.Scanner("4\nALICE\nb\nb\n"), () -> {}, false);
+        new Application(second, new Deck(), new ResultStore(resultsPath)).run();
+
+        String text = output.toString(StandardCharsets.UTF_8);
+        assertTrue(text.contains("Achievements for ALICE:"));
+        assertTrue(text.contains("1 game played"));
+        assertTrue(text.contains("Games played: 1"));
     }
 
     @Test

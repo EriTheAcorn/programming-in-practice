@@ -27,7 +27,7 @@ public class Application {
             consoleInput.clearScreen();
             while (true) {
                 System.out.println("\nRankMatch\n1. Play a game\n2. View a leaderboard"
-                        + "\n3. How to play\nB. Exit");
+                        + "\n3. How to play\n4. View achievements\nB. Exit");
                 String choice = consoleInput.readLine();
                 if (choice.equalsIgnoreCase("B")) {
                     return;
@@ -37,8 +37,10 @@ public class Application {
                     consoleInput.showLeaderboard(results);
                 } else if (choice.equals("3")) {
                     consoleInput.showRules();
+                } else if (choice.equals("4")) {
+                    consoleInput.showAchievements(results);
                 } else {
-                    System.out.println("Please select 1, 2, 3 or B.");
+                    System.out.println("Please select 1, 2, 3, 4 or B.");
                     continue;
                 }
                 consoleInput.clearScreen();

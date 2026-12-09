@@ -8,6 +8,7 @@ import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Scanner;
+import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import org.junit.jupiter.api.AfterEach;
@@ -89,7 +90,7 @@ class ConsoleInputTest {
     void displaysLeaderboardAndReplaysSelectedEntry() {
         List<Card> cards = List.of(new Card(Suit.DIAMONDS, Rank.ACE),
                 new Card(Suit.CLUBS, Rank.ACE));
-        GameResult result = new GameResult(0.0, "Morgan", cards, Rank.ACE, 2, 2);
+        GameResult result = new GameResult(0.0, "Morgan", cards, Rank.ACE, 2, 2, UUID.randomUUID());
         ConsoleInput input = input("2\n1\n\n");
 
         input.showLeaderboard(List.of(result));
@@ -105,7 +106,7 @@ class ConsoleInputTest {
     void replayUsesTheSamePacedCardDisplay() {
         GameResult result = new GameResult(0.0, "Morgan",
                 List.of(new Card(Suit.DIAMONDS, Rank.ACE), new Card(Suit.CLUBS, Rank.ACE)),
-                Rank.ACE, 2, 2);
+                Rank.ACE, 2, 2, UUID.randomUUID());
         AtomicInteger pauses = new AtomicInteger();
         ConsoleInput input = new ConsoleInput(new Scanner("\n"), pauses::incrementAndGet, true);
 
@@ -163,7 +164,7 @@ class ConsoleInputTest {
     void reportsResultDetails() {
         GameResult result = new GameResult(0.5, "Morgan",
                 List.of(new Card(Suit.DIAMONDS, Rank.ACE), new Card(Suit.CLUBS, Rank.ACE)),
-                Rank.ACE, 2, 3);
+                Rank.ACE, 2, 3, UUID.randomUUID());
 
         input("").resultMessage(result);
 
@@ -176,7 +177,7 @@ class ConsoleInputTest {
     void retriesLeaderboardAndReplaySelectionsWithoutLeavingTheScreen() {
         GameResult result = new GameResult(0.0, "Morgan",
                 List.of(new Card(Suit.DIAMONDS, Rank.ACE), new Card(Suit.CLUBS, Rank.ACE)),
-                Rank.ACE, 2, 2);
+                Rank.ACE, 2, 2, UUID.randomUUID());
         ConsoleInput input = input("bad\n5\n2\nbad\n3\n1\n\n");
 
         input.showLeaderboard(List.of(result));
@@ -191,7 +192,7 @@ class ConsoleInputTest {
     void backFromLeaderboardResultsReturnsToSelection() {
         GameResult result = new GameResult(0.0, "Morgan",
                 List.of(new Card(Suit.DIAMONDS, Rank.ACE), new Card(Suit.CLUBS, Rank.ACE)),
-                Rank.ACE, 2, 2);
+                Rank.ACE, 2, 2, UUID.randomUUID());
         ConsoleInput input = input("2\nb\n3\nb\nb\n");
 
         input.showLeaderboard(List.of(result));

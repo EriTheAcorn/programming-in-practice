@@ -10,6 +10,7 @@ import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Scanner;
+import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -155,7 +156,7 @@ class RoundTest {
         FixedDeck deck = new FixedDeck(cards);
         RecordingConsoleInput consoleInput = new RecordingConsoleInput(TARGET_RANK, 2, 4);
 
-        GameResult result = Round.playGame(consoleInput, deck, "Alice");
+        GameResult result = Round.playGame(consoleInput, deck, "Alice", UUID.randomUUID());
 
         assertTrue(deck.wasShuffled());
         assertEquals(List.of("rank", "matches", "guess", "result"), consoleInput.actions);
@@ -174,7 +175,7 @@ class RoundTest {
         AtomicInteger pauses = new AtomicInteger();
         ConsoleInput input = new ConsoleInput(new Scanner("A\n2\n3\n"), pauses::incrementAndGet);
 
-        Round.playGame(input, new FixedDeck(cards(Rank.ACE, Rank.TWO, Rank.ACE)), "Alice");
+        Round.playGame(input, new FixedDeck(cards(Rank.ACE, Rank.TWO, Rank.ACE)), "Alice", UUID.randomUUID());
 
         assertEquals(2, pauses.get());
         assertTrue(output.toString(StandardCharsets.UTF_8).contains("Dealt card 3:"));
@@ -186,7 +187,7 @@ class RoundTest {
         FixedDeck deck = new FixedDeck(cards);
         RecordingConsoleInput consoleInput = new RecordingConsoleInput(TARGET_RANK, 2, 2);
 
-        GameResult result = Round.playGame(consoleInput, deck, "cOmPuTeR");
+        GameResult result = Round.playGame(consoleInput, deck, "cOmPuTeR", UUID.randomUUID());
 
         assertTrue(deck.wasShuffled());
         assertEquals(List.of("result"), consoleInput.actions);

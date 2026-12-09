@@ -263,6 +263,38 @@ public class ConsoleInput {
         }
     }
 
+    public void showAchievements(List<GameResult> results) {
+        while (true) {
+            System.out.println("Enter a player name to view achievements, or B to go back:");
+
+            String name = readLine();
+
+            if (name.equalsIgnoreCase("B")) {
+                return;
+            }
+            if (name.isEmpty() || Achievements.isComputer(name)) {
+
+                System.out.println("Enter a human player name.");
+                continue;
+
+            }
+            Achievements.Progress progress = Achievements.forPlayer(name, results);
+            System.out.println("Achievements for " + name + ":");
+
+            if (progress.badges().isEmpty()) {
+                System.out.println("No badges earned yet.");
+            } else {
+                progress.badges().stream().sorted().forEach(badge -> System.out.println("- " + badge));
+            }
+
+            System.out.println("Games played: " + progress.gamesPlayed()
+                    + " (milestones: " + Achievements.milestoneTargets() + ")");
+            System.out.println("Perfect prediction: " + (progress.perfectPrediction() ? "yes" : "no"));
+            System.out.println("Sole wins by match count: "
+                    + progress.winningMatchCounts().stream().sorted().toList() + " of " + Achievements.WIN_MATCH_COUNTS);
+        }
+    }
+
     private int chooseLeaderboard() {
         while (true) {
             System.out.println("Choose a leaderboard: 2, 3 or 4 matches, or B = back to menu");
